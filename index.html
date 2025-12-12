@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><link rel="icon" type="image/svg+xml" href="https://20essentials.github.io/project-1339/assets/favicon.webp"><meta name="google" content="notranslate"><title>Trueno</title><style>#lightning[data-astro-cid-bbe6dxrz]{width:100%;height:100dvh;display:flex}:root{--gradient: linear-gradient(to bottom, #00f, transparent)}body{--sb-track-color: #000;--sb-thumb-color: var(--gradient);--sb-size: .7vmax}*,*:after,*:before{box-sizing:border-box;margin:0;padding:0}*{font-family:sans-serif,system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen,Ubuntu,Cantarell,Open Sans,Helvetica Neue}a,button,img{-webkit-tap-highlight-color:transparent;user-select:none}button{background-color:transparent;border:none;outline:none}body{min-height:100vh;height:max-content;width:100%;flex-direction:column}body::-webkit-scrollbar{width:var(--sb-size)}body::-webkit-scrollbar-track{background:var(--sb-track-color)}body::-webkit-scrollbar-thumb{background:var(--sb-thumb-color)}@supports not selector(::-webkit-scrollbar){body{scrollbar-color:var(--sb-thumb-color) var(--sb-track-color)}}
+</style></head> <body>  <canvas id="lightning" data-astro-cid-bbe6dxrz></canvas>  <script type="module">const a=document.getElementById("lightning");function c(){const t=a.getBoundingClientRect(),i=window.devicePixelRatio||1,n=Math.max(1,Math.floor(t.width*i)),r=Math.max(1,Math.floor(t.height*i));(a.width!==n||a.height!==r)&&(a.width=n,a.height=r)}let e=null,o=null,f=null,l=performance.now();function u(t,i,n){const r=t.createShader(n);return r?(t.shaderSource(r,i),t.compileShader(r),t.getShaderParameter(r,t.COMPILE_STATUS)?r:(console.error(t.getShaderInfoLog(r)),t.deleteShader(r),null)):null}function m(){if(c(),e=a.getContext("webgl"),!e)return!1;const t=`
+    attribute vec2 aPosition;
+    void main(){ gl_Position = vec4(aPosition, 0.0, 1.0); }
+  `,i=`
+    precision mediump float;
+    uniform vec2 iResolution;
+    uniform float iTime;
+
+    float hash12(vec2 p){
+      vec3 p3 = fract(vec3(p.xyx)*.1031);
+      p3 += dot(p3,p3.yzx+33.33);
+      return fract((p3.x+p3.y)*p3.z);
+    }
+
+    float noise(vec2 p){
+      vec2 i=floor(p);
+      vec2 f=fract(p);
+      float a=hash12(i);
+      float b=hash12(i+vec2(1,0));
+      float c=hash12(i+vec2(0,1));
+      float d=hash12(i+vec2(1,1));
+      vec2 u=f*f*(3.-2.*f);
+      return mix(mix(a,b,u.x), mix(c,d,u.x), u.y);
+    }
+
+    mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+
+    float fbm(vec2 p){
+      float v=0., a=0.5;
+      for(int i=0;i<8;i++){
+        v+=a*noise(p);
+        p=rot(0.45)*p*2.;
+        a*=0.5;
+      }
+      return v;
+    }
+
+    vec3 hsv(vec3 c){
+      vec3 rgb = clamp(abs(mod(c.x*6.0 + vec3(0,4,2),6.0)-3.0)-1.0,0.0,1.0);
+      return c.z * mix(vec3(1.0), rgb, c.y);
+    }
+
+    void main(){
+      vec2 uv = gl_FragCoord.xy / iResolution.xy;
+      uv = 2.0*uv - 1.0;
+      uv.x *= iResolution.x / iResolution.y;
+      uv += 2.0 * fbm(uv + 0.8 * iTime) - 1.0;
+      float d = max(abs(uv.x), 0.0001);
+      vec3 col = hsv(vec3(0.0/360.0, 0.7, 0.8)) * (0.07 / d); // rojo
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,n=u(e,t,e.VERTEX_SHADER),r=u(e,i,e.FRAGMENT_SHADER);if(!n||!r||(o=e.createProgram(),!o))return!1;if(e.attachShader(o,n),e.attachShader(o,r),e.linkProgram(o),!e.getProgramParameter(o,e.LINK_STATUS))return console.error(e.getProgramInfoLog(o)),!1;e.useProgram(o);const v=new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),d=e.createBuffer();e.bindBuffer(e.ARRAY_BUFFER,d),e.bufferData(e.ARRAY_BUFFER,v,e.STATIC_DRAW);const s=e.getAttribLocation(o,"aPosition");return e.enableVertexAttribArray(s),e.vertexAttribPointer(s,2,e.FLOAT,!1,0,0),!0}function h(){if(!e||!o)return;c();const t=e.getUniformLocation(o,"iResolution"),i=e.getUniformLocation(o,"iTime");e.viewport(0,0,a.width,a.height),e.uniform2f(t,a.width,a.height),e.uniform1f(i,(performance.now()-l)/1e3),e.drawArrays(e.TRIANGLES,0,6),f=requestAnimationFrame(h)}function g(){l=performance.now(),m()&&h()}window.addEventListener("resize",c);window.addEventListener("beforeunload",()=>{f&&cancelAnimationFrame(f)});c();g();</script>  </body></html>
